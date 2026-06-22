@@ -1,0 +1,31 @@
+name: zava-app-template
+targets:
+  - copilot
+version: 0.1.0
+description: >-
+  Zava golden-path application template. A new repo created from this template
+  ships with azd infrastructure (Azure Container Apps), an OIDC deployment
+  pipeline (no long-lived secrets), and the APM supply-chain gate inherited from
+  zava-agent-config — governed from the first commit.
+author: Zava Engineering
+license: UNLICENSED
+keywords:
+  - zava
+  - golden-path
+  - azd
+  - container-apps
+  - template
+
+dependencies:
+  apm:
+    # Supply-chain governance floor + release golden paths, inherited by every
+    # repo provisioned from this template. Pinned explicitly (see zava-storefront
+    # rationale) so coverage is grep-able and bumps surface in PR diffs.
+    - DevExpGbb/zava-agent-config/plugins/secure-baseline#v5.0.1
+    - DevExpGbb/zava-agent-config/plugins/release-kit#v5.0.1
+  mcp: []
+
+includes: auto
+
+compilation:
+  source_attribution: true

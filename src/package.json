@@ -1,0 +1,13 @@
+{
+  "name": "zava-app",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Zava golden-path service (template)",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}

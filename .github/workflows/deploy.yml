@@ -1,0 +1,56 @@
+name: Deploy (golden path)
+
+# Golden-path deployment: OIDC to Azure (no stored secrets), provision + deploy
+# to Azure Container Apps. Provisioning wires AZURE_* repo variables + the `dev`
+# environment; this workflow consumes them.
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  id-token: write   # OIDC token for Azure federated login
+  contents: read
+
+jobs:
+  deploy:
+    name: Provision + deploy (dev)
+    runs-on: ubuntu-latest
+    environment: dev
+    env:
+      AZURE_CLIENT_ID: ${{ vars.AZURE_CLIENT_ID }}
+      AZURE_TENANT_ID: ${{ vars.AZURE_TENANT_ID }}
+      AZURE_SUBSCRIPTION_ID: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+      AZURE_RESOURCE_GROUP: ${{ vars.AZURE_RESOURCE_GROUP }}
+      AZURE_ENV_NAME: ${{ vars.AZURE_ENV_NAME }}
+      AZURE_LOCATION: ${{ vars.AZURE_LOCATION }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install azd
+        uses: Azure/setup-azd@v2
+
+      - name: azd login (OIDC, federated — no secrets)
+        run: |
+          azd auth login \
+            --client-id "$AZURE_CLIENT_ID" \
+            --federated-credential-provider github \
+            --tenant-id "$AZURE_TENANT_ID"
+
+      - name: Select / create azd environment
+        run: |
+          azd env new "$AZURE_ENV_NAME" --no-prompt \
+            --location "$AZURE_LOCATION" \
+            --subscription "$AZURE_SUBSCRIPTION_ID" || azd env select "$AZURE_ENV_NAME"
+
+      - name: Provision infrastructure
+        run: azd provision --no-prompt
+
+      - name: Deploy application
+        run: azd deploy --no-prompt
+
+      - name: Output service URL
+        run: |
+          URL=$(azd env get-value SERVICE_WEB_URI)
+          echo "Deployed: $URL"
+          echo "### 🟢 Deployed to $URL" >> "$GITHUB_STEP_SUMMARY"
